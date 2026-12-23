@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import { metrics } from "@opentelemetry/api";
 import { createClient, type RedisClientOptions } from "redis";
 import { conflict, forbidden, notFound } from "../errors.ts";
+import { createWatchedRedisClient } from "../redis-client.ts";
 
 export type EntryStatus = "WAITING" | "ADMITTED" | "EXPIRED" | "USED";
 
@@ -96,8 +97,7 @@ export class QueueStore {
     admissionMinutes?: number;
     credentialsProvider?: RedisClientOptions["credentialsProvider"];
   } = {}) {
-    this.#redis = createClient({ url: redisUrl, ...(options.credentialsProvider ? { credentialsProvider: options.credentialsProvider } : {}) });
-    this.#redis.on("error", error => log.warn({ err: error }, "Redis connection error"));
+    this.#redis = createWatchedRedisClient(redisUrl, (details, message) => log.warn(details, message), options.credentialsProvider);
     this.#admissionMs = (options.admissionMinutes ?? 10) * 60_000;
     waitingGauge.addCallback(async result => {
       if (!this.#redis.isReady) return;

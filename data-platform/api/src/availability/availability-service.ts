@@ -2,6 +2,7 @@ import { metrics } from "@opentelemetry/api";
 import { createClient, type RedisClientOptions } from "redis";
 import type { StockLevel } from "../domain.ts";
 import type { InventoryStore } from "../inventory/inventory-store.ts";
+import { createWatchedRedisClient } from "../redis-client.ts";
 
 const reads = metrics.getMeter("data-platform-api").createCounter("availability.reads", {
   description: "Availability reads by freshness and cache outcome",
@@ -25,8 +26,7 @@ export class AvailabilityService {
     ttlSeconds = 15,
     credentialsProvider?: RedisClientOptions["credentialsProvider"],
   ) {
-    this.#redis = createClient({ url: redisUrl, ...(credentialsProvider ? { credentialsProvider } : {}) });
-    this.#redis.on("error", error => log.warn({ err: error }, "Redis connection error"));
+    this.#redis = createWatchedRedisClient(redisUrl, (details, message) => log.warn(details, message), credentialsProvider);
     this.#inventory = inventory;
     this.#ttlSeconds = ttlSeconds;
     this.#log = log;

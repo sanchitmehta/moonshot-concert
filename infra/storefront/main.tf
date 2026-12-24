@@ -7,6 +7,11 @@ terraform {
 }
 
 locals {
+  # The reviewed waiting-room policy. Change it here, by pull request, not in the portal: a portal edit on
+  # staging is promoted to production by the next slot swap (incident 2026-12-24, admitCount 5 -> 1).
+  waiting_room_policy = [
+    { queue = "waitingroom-standard", saleType = "STANDARD", admitCount = 5, everySeconds = 10 },
+  ]
   environment     = jsondecode(file("${path.module}/../environment.json"))
   resource_group  = local.environment.resourceGroups.storefront
   location        = local.environment.location
@@ -23,9 +28,8 @@ locals {
     LIVE_AVAILABILITY_ENABLED   = "true"
     WAITING_ROOM_WORKER_ENABLED = "true"
     # Which waiting-room queue each sale type joins, and how many guests each queue admits (admitCount every everySeconds).
-    WAITING_ROOM_POLICY = jsonencode([
-      { queue = "waitingroom-standard", saleType = "STANDARD", admitCount = 5, everySeconds = 10 },
-    ])
+    # Defined once in local.waiting_room_policy; the "Waiting-room policy drift" alert compares live ticks against it.
+    WAITING_ROOM_POLICY = jsonencode(local.waiting_room_policy)
     # Allow time for the mounted package and Node process to start.
     WEBSITES_CONTAINER_START_TIME_LIMIT   = "600"
     WEBSITE_RUN_FROM_PACKAGE              = "1"

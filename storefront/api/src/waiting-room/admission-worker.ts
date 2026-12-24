@@ -21,7 +21,9 @@ export async function admitOnce({ queue, admitCount, everySeconds }: PolicyEntry
     const result = await admit(queue, admitCount, `admit-${queue}-${interval}`);
     admissionCalls.add(1, { queue });
     admittedGuests.add(result.admitted.length, { queue });
-    log.info({ queue, admitted: result.admitted.length, waiting: result.waiting }, "Waiting-room admission");
+    // admitCount and everySeconds are the rate this instance is running with, so a policy that differs
+    // from Terraform (for example one carried in by a slot swap) is visible on every tick.
+    log.info({ queue, admitted: result.admitted.length, waiting: result.waiting, admitCount, everySeconds }, "Waiting-room admission");
   } catch (error) {
     const upstream = error instanceof UpstreamError ? error.upstream : undefined;
     const failure = { queue, upstreamStatus: upstream?.status, upstreamCode: upstream?.code };

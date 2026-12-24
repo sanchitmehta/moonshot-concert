@@ -84,6 +84,13 @@ describe("admission worker", () => {
     ]);
   });
 
+  test("logs the configured rate on every tick so policy drift is visible", async () => {
+    const infos: object[] = [];
+    const admit = async () => ({ admitted: ["a", "b"], waiting: 7 });
+    await admitOnce(policy[0]!, admit, { info: details => infos.push(details), warn: () => undefined });
+    assert.deepEqual(infos, [{ queue: "waitingroom-standard", admitted: 2, waiting: 7, admitCount: 5, everySeconds: 10 }]);
+  });
+
   test("logs a failed admission instead of throwing", async () => {
     const warnings: object[] = [];
     const admit = async () => { throw new Error("unavailable"); };

@@ -60,9 +60,12 @@ export class AvailabilityService {
       const fresh = await this.#inventory.stockLevels(missing);
       for (const level of fresh) levels.set(level.offerId, level);
       try {
+        // Pipeline, not MULTI/EXEC: the offer-stock keys hash to different cluster slots, and
+        // Azure Managed Redis (EnterpriseCluster) rejects a cross-slot transaction with CROSSSLOT.
+        // Snapshots are independent 15 s cache entries, so atomicity is not needed.
         const write = this.#redis.multi();
         for (const level of fresh) write.set(keyFor(level.offerId), JSON.stringify(level), { EX: this.#ttlSeconds });
-        await write.exec();
+        await write.execAsPipeline();
       } catch (error) {
         this.#log.warn({ err: error }, "Snapshot cache write failed");
       }

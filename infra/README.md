@@ -292,6 +292,10 @@ setting is sticky: `true` in production and `false` in staging. Production setti
 apply during swap warm-up, so the existing interval idempotency keys protect
 against overlapping admission workers. `LIVE_AVAILABILITY_ENABLED` is also sticky,
 so a swap preserves the operator's production choice.
+`WAITING_ROOM_POLICY` is sticky too, so a swap never changes how fast production
+admits guests. Terraform writes it to production directly: change it in
+`infra/storefront/main.tf` and run **Deploy storefront**. Edits to the staging slot's
+policy stay in staging.
 
 App Service swap warm-up checks `/health/ready` and accepts only HTTP 200.
 The data-platform API also serves the same dependency-checked response at `/`

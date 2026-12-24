@@ -112,8 +112,10 @@ resource "azurerm_linux_web_app" "storefront" {
     }
   }
 
+  # WAITING_ROOM_POLICY is sticky so a slot swap can never change how fast production admits guests.
+  # On 2026-12-24 two manual swaps carried a staging-only admitCount=1 into production (30/min -> 6/min).
   sticky_settings {
-    app_setting_names = ["LIVE_AVAILABILITY_ENABLED", "WAITING_ROOM_WORKER_ENABLED"]
+    app_setting_names = ["LIVE_AVAILABILITY_ENABLED", "WAITING_ROOM_WORKER_ENABLED", "WAITING_ROOM_POLICY"]
   }
 
   app_settings = local.app_settings
@@ -131,10 +133,27 @@ resource "azurerm_linux_web_app" "storefront" {
   }
 
   lifecycle {
-    # Runtime configuration is promoted by slot swaps, not written to production.
+    # Runtime configuration is promoted by slot swaps, not written to production,
+    # except WAITING_ROOM_POLICY: it is sticky, so Terraform writes it to production directly.
+    # Any key added to local.app_settings must also be listed here, or Terraform writes it to production.
     # Azure adds the tag when Application Insights is connected. Removing it restarts the app.
     ignore_changes = [
-      app_settings,
+      app_settings["HOST"],
+      app_settings["AZURE_CLIENT_ID"],
+      app_settings["DATA_PLATFORM_API_URL"],
+      app_settings["DATA_PLATFORM_API_SCOPE"],
+      app_settings["LIVE_AVAILABILITY_ENABLED"],
+      app_settings["WAITING_ROOM_WORKER_ENABLED"],
+      app_settings["WEBSITES_CONTAINER_START_TIME_LIMIT"],
+      app_settings["WEBSITE_RUN_FROM_PACKAGE"],
+      app_settings["WEB_DIST_DIR"],
+      app_settings["APPLICATIONINSIGHTS_CONNECTION_STRING"],
+      app_settings["OTEL_SERVICE_NAME"],
+      app_settings["SCM_DO_BUILD_DURING_DEPLOYMENT"],
+      app_settings["WEBSITE_SWAP_WARMUP_PING_PATH"],
+      app_settings["WEBSITE_SWAP_WARMUP_PING_STATUSES"],
+      app_settings["WEBSITE_WARMUP_PATH"],
+      app_settings["WEBSITE_WARMUP_STATUSES"],
       site_config[0].app_command_line,
       site_config[0].application_stack,
       tags["hidden-link: /app-insights-resource-id"],
